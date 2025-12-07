@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heartmates</title>
+<style>
+    body, html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    .welcome-container {
+        text-align: center;
+        z-index: 1;
+    }
+
+    h1 {
+        font-size: 4em;
+        color: #ff4d6d;
+        margin-bottom: 0.2em;
+        text-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+    }
+
+    p {
+        font-size: 1.5em;
+        color: #333;
+        margin-bottom: 30px;
+    }
+
+    input[type="text"] {
+        font-size: 1.5em;
+        padding: 12px 20px;
+        width: 300px;
+        border: 2px solid #ff4d6d;
+        border-radius: 15px;
+        outline: none;
+        text-align: center;
+    }
+
+    button {
+        font-size: 1.5em;
+        padding: 12px 25px;
+        margin-left: 10px;
+        background: #ff4d6d;
+        color: white;
+        border: none;
+        border-radius: 15px;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+    button:hover {
+        transform: scale(1.1);
+    }
+
+    .heart {
+        position: absolute;
+        font-size: 2em;
+        user-select: none;
+        pointer-events: none;
+        animation: float 5s infinite;
+        color: red;
+    }
+
+    @keyframes float {
+        0% {transform: translateY(0) rotate(0deg);}
+        50% {transform: translateY(-500px) rotate(180deg);}
+        100% {transform: translateY(0) rotate(360deg);}
+    }
+
+    .container {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 90%;
+        text-align: center;
+    }
+
+    .gifts {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    .gift-box {
+        width: 180px;
+        height: 180px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3em;
+        color: white;
+        cursor: pointer;
+        position: relative;
+        transition: transform 0.3s, box-shadow 0.3s;
+        font-weight: bold;
+        text-align: center;
+        padding: 10px;
+    }
+
+    .gift-box:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    .gift-text {
+        position: absolute;
+        bottom: -70px;
+        width: 220px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #fff;
+        color: #333;
+        border-radius: 10px;
+        padding: 10px;
+        opacity: 0;
+        transition: opacity 0.5s;
+        font-size: 1em;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        z-index: 3;
+    }
+
+    .gift-box.revealed .gift-text {
+        opacity: 1;
+    }
+
+    .flower {
+        position: absolute;
+        font-size: 1.5em;
+        animation: fly 2s forwards;
+        pointer-events: none;
+    }
+
+    @keyframes fly {
+        0% {transform: translate(0,0) scale(1); opacity: 1;}
+        50% {opacity: 1;}
+        100% {transform: translate(var(--x), var(--y)) scale(1.5); opacity: 0;}
+    }
+</style>
+</head>
+<body>
+
+<!-- Welcome screen -->
+<div class="welcome-container" id="nameContainer">
+    <h1>Happy Anniversary! ❤️</h1>
+    <p>Enter our name to open the surprise:</p>
+    <input type="text" id="nameInput" placeholder="If you forget you're out😂">
+    <button onclick="checkName()">Enter</button>
+</div>
+
+<!-- Gifts container -->
+<div class="container" id="giftContainer" style="display:none;">
+    <h1>Happy 5 months Anniversary, Heartmates! 🎁</h1>
+
+    <!-- NEXT BUTTON HERE -->
+    <button onclick="showDreamPage()" style="
+        padding:15px 30px;
+        font-size:1.5em;
+        background:#ff4d6d;
+        color:white;
+        border:none;
+        border-radius:20px;
+        cursor:pointer;
+        margin-bottom:20px;
+    ">Next ➜</button>
+
+    <div class="gifts" id="gifts"></div>
+</div>
+
+<script>
+    const giftMessages = [
+        "You are my sunshine ☀️",
+        "Forever in my heart ❤️",
+        "Love you more every day 💕",
+        "You make me smile 😍",
+        "Our memories are treasures 🥰",
+        "Together we are unstoppable 💖",
+        "Thanks for being you 💌",
+        "You complete me 💓"
+    ];
+
+    const giftNames = ["☀️","❤️","🥰","😍","💌","💖","✨","🌈"];
+    const colors = ["#ff6b81","#6b5bff","#ffb36b","#6bff95","#ff6bf0","#6bfff0","#ffd36b","#ff6b6b"];
+    const shapes = ["20px","50%","0px","15px"];
+    let openedGift = null;
+
+    // Floating hearts in background
+    function createHearts() {
+        const heart = document.createElement('div');
+        heart.className = 'heart';
+        heart.innerText = '❤️';
+        heart.style.left = Math.random() * window.innerWidth + 'px';
+        heart.style.fontSize = 20 + Math.random() * 40 + 'px';
+        heart.style.animationDuration = (3 + Math.random() * 4) + 's';
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 5000);
+    }
+    setInterval(createHearts, 300);
+
+    function checkName() {
+        const name = document.getElementById('nameInput').value.trim().toLowerCase();
+        if(name === "heartmates") {
+            document.getElementById('nameContainer').style.display = "none";
+            document.getElementById('giftContainer').style.display = "block";
+            showGifts();
+        } else {
+            alert("Sorry, only Heartmates can open the gifts!");
+        }
+    }
+
+    function showGifts() {
+        const giftsDiv = document.getElementById('gifts');
+        giftMessages.forEach((msg, index) => {
+            const giftBox = document.createElement('div');
+            giftBox.className = 'gift-box';
+            giftBox.innerText = `🎁 ${giftNames[index % giftNames.length]}`;
+            giftBox.style.background = colors[index % colors.length];
+            giftBox.style.borderRadius = shapes[index % shapes.length];
+
+            const giftText = document.createElement('div');
+            giftText.className = 'gift-text';
+            giftText.innerText = msg;
+            giftBox.appendChild(giftText);
+
+            giftBox.onclick = () => {
+                if(openedGift && openedGift !== giftBox) openedGift.classList.remove('revealed');
+                giftBox.classList.toggle('revealed');
+                if(giftBox.classList.contains('revealed')){
+                    openedGift = giftBox;
+                    createFlowers(giftBox);
+                } else openedGift = null;
+            };
+
+            giftsDiv.appendChild(giftBox);
+        });
+    }
+
+    function createFlowers(element) {
+        const rect = element.getBoundingClientRect();
+        for(let i=0;i<10;i++){
+            const flower = document.createElement('div');
+            flower.className = 'flower';
+            flower.innerText = "🌸";
+            flower.style.left = rect.left + rect.width/2 + "px";
+            flower.style.top = rect.top + rect.height/2 + "px";
+            flower.style.setProperty('--x', (Math.random()*200-100) + "px");
+            flower.style.setProperty('--y', (Math.random()*-200-50) + "px");
+            document.body.appendChild(flower);
+            setTimeout(()=>flower.remove(), 2000);
+        }
+    }
+</script>
+
+<!-- DREAMS PAGE -->
+<div id="dreamPage" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:white; text-align:center; padding:50px;">
+    <h1 style="font-size:4em; color:#ff4d6d; margin-top:40px;">Our Dreams Together 💖</h1>
+
+    <div id="dreamText" style="
+        font-size:2.5em;
+        width:80%;
+        margin:auto;
+        margin-top:50px;
+        line-height:1.4;
+        opacity:0;
+        transition:opacity 2s;
+    "></div>
+
+    <div style="margin-top:60px;">
+        <button onclick="goToGifts()" style="
+            padding:15px 30px;
+            font-size:1.5em;
+            background:#ff4d6d;
+            color:white;
+            border:none;
+            border-radius:20px;
+            cursor:pointer;
+        ">⬅ Back to Gifts</button>
+    </div>
+</div>
+
+<script>
+let dreamMessages = [
+    "I dream of us building a home full of peace, warmth and love.",
+    "I dream of travelling the world hand in hand with you.",
+    "I dream of a future where we celebrate every little moment together.",
+    "I dream of a life where your smile is my daily blessing.",
+    "I dream of our kids running around the living room someday.",
+    "I dream of us supporting each other through everything.",
+    "I dream of a love story that never ends — ours."
+];
+
+function showDreamPage() {
+    document.getElementById('giftContainer').style.display = "none";
+    document.getElementById('dreamPage').style.display = "block";
+    cycleDreams();
+    startFloatingWhiteHearts();
+}
+
+function goToGifts() {
+    document.getElementById('dreamPage').style.display = "none";
+    document.getElementById('giftContainer').style.display = "block";
+}
+
+let dreamIndex = 0;
+function cycleDreams() {
+    const dreamBox = document.getElementById("dreamText");
+    dreamBox.style.opacity = 0;
+    setTimeout(()=>{
+        dreamBox.innerHTML = dreamMessages[dreamIndex];
+        dreamBox.style.opacity = 1;
+        dreamIndex = (dreamIndex + 1) % dreamMessages.length;
+    }, 1000);
+    setTimeout(cycleDreams, 6000);
+}
+
+function startFloatingWhiteHearts(){
+    setInterval(()=>{
+        if(document.getElementById('dreamPage').style.display === "none") return;
+        const heart = document.createElement("div");
+        heart.innerText = "🤍";
+        heart.style.position = "absolute";
+        heart.style.left = Math.random() * window.innerWidth + "px";
+        heart.style.top = "100%";
+        heart.style.fontSize = (20 + Math.random()*40) + "px";
+        heart.style.opacity = "0.8";
+        heart.style.animation = "floatDream 6s linear forwards";
+        document.body.appendChild(heart);
+        setTimeout(()=>heart.remove(), 6000);
+    }, 500);
+}
+</script>
+
+<style>
+@keyframes floatDream {
+    0% {transform: translateY(0) scale(1); opacity: 1;}
+    100% {transform: translateY(-800px) scale(1.3); opacity: 0;}
+}
+</style>
+
+</body>
+</html>
